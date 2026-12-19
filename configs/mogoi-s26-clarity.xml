@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Mogoi portable tuning profile.
+  Values are normalized unless noted. This is an app-level software recipe,
+  not a Samsung proprietary sensor or ISP configuration.
+-->
+<mogoiCamera version="1.0">
+  <profile name="Mogoi S26 Clarity">
+    <clarity>
+      <microContrast>0.78</microContrast>
+      <sharpening>0.46</sharpening>
+      <texture>0.64</texture>
+      <highlightRecovery>0.82</highlightRecovery>
+      <shadowLift>0.26</shadowLift>
+    </clarity>
+    <night>
+      <exposureCompensation>0.42</exposureCompensation>
+      <denoiseLuma>0.62</denoiseLuma>
+      <denoiseChroma>0.70</denoiseChroma>
+      <frameCount>10</frameCount>
+      <highlightProtection>0.80</highlightProtection>
+    </night>
+    <color>
+      <temperature>0.02</temperature>
+      <saturation>0.04</saturation>
+      <vibrance>0.20</vibrance>
+    </color>
+  </profile>
+</mogoiCamera>

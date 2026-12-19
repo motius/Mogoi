@@ -62,6 +62,10 @@ The wordmark uses a compact “M” aperture mark: three dark blades around an a
 - **Settings state:** local React state for flash, HDR-style, RAW-style, clarity mode, and configuration readiness. Future imported configs should map into this state without changing the visual contract.
 - **Runtime:** fixed Mobile Expo listeners: Metro on 8081 and API on 3000. No backend is required for this milestone.
 
+## Tuning and processing architecture
+
+Mogoi now includes a portable XML profile contract in `lib/tuning.ts` with normalized clarity, night, and color parameters. Profiles are parsed with safe defaults and range clamping; unknown vendor-specific tags are ignored until a native adapter explicitly supports them. `buildNightProcessingRecipe` converts a profile plus a creative night preset into a deterministic multi-stage recipe for frame alignment, luma/chroma denoise, highlight recovery, and micro-contrast. The current Expo milestone uses that recipe to drive the browser preview treatment and settings telemetry. A future native frame processor can consume the same recipe for real YUV/RAW processing.
+
 ## Delivery boundary
 
 This milestone is a functional camera UI and native capture foundation, not a replacement for OEM camera ISP behavior. True LMC/GCam-level processing, device-specific XML tuning, RAW pipeline control, and S26 hardware integration require real config files, device testing, and a native image-processing pipeline beyond Expo Web Preview.

@@ -9,12 +9,21 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import {
+  DEFAULT_TUNING,
+  MOGOI_S26_XML,
+  type MogoiTuning,
+  type NightPreset,
+  buildNightProcessingRecipe,
+  parseMogoiXml,
+} from "@/lib/tuning";
 
 const AMBER = "#F4B66A";
 const INK = "#090B0D";
@@ -56,7 +65,44 @@ function ControlButton({
   );
 }
 
-function FakeViewfinder() {
+function TuneSlider({
+  label,
+  value,
+  min = 0,
+  max = 1,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min?: number;
+  max?: number;
+  onChange: (value: number) => void;
+}) {
+  const normalized = Math.max(0, Math.min(1, (value - min) / (max - min)));
+  return (
+    <View style={styles.sliderRow}>
+      <View style={styles.sliderHeader}>
+        <Text style={styles.sliderLabel}>{label}</Text>
+        <Text style={styles.sliderValue}>{value.toFixed(2)}</Text>
+      </View>
+      <Pressable
+        accessibilityRole="adjustable"
+        accessibilityLabel={label}
+        onPress={(event) => {
+          const ratio = Math.max(0, Math.min(1, event.nativeEvent.locationX / 260));
+          const next = min + ratio * (max - min);
+          onChange(Number(next.toFixed(2)));
+        }}
+        style={styles.sliderTrack}
+      >
+        <View style={[styles.sliderFill, { width: `${normalized * 100}%` }]} />
+        <View style={[styles.sliderThumb, { left: `${normalized * 100}%` }]} />
+      </Pressable>
+    </View>
+  );
+}
+
+function FakeViewfinder({ overlayColor, overlayOpacity }: { overlayColor: string; overlayOpacity: number }) {
   return (
     <View style={styles.fakeViewfinder}>
       <View style={styles.sceneSky} />
@@ -66,6 +112,7 @@ function FakeViewfinder() {
       <View style={styles.sceneBuildingThree} />
       <View style={styles.sceneStreet} />
       <View style={styles.sceneReflection} />
+      <View style={[styles.processingOverlay, { backgroundColor: overlayColor, opacity: overlayOpacity }]} />
       <View style={styles.gridVertical} />
       <View style={styles.gridHorizontal} />
       <View style={styles.focusReticle}>
@@ -89,11 +136,21 @@ function SettingsDrawer({
   onClose,
   clarity,
   onClarityChange,
+  tuning,
+  onTuningChange,
+  nightPreset,
+  onNightPresetChange,
+  onLoadXml,
 }: {
   visible: boolean;
   onClose: () => void;
   clarity: boolean;
   onClarityChange: (value: boolean) => void;
+  tuning: MogoiTuning;
+  onTuningChange: (value: MogoiTuning) => void;
+  nightPreset: NightPreset;
+  onNightPresetChange: (value: NightPreset) => void;
+  onLoadXml: () => void;
 }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -127,6 +184,7 @@ function SettingsDrawer({
             </Pressable>
           </View>
 
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.drawerScroll}>
           <View style={styles.settingRow}>
             <View style={styles.settingIcon}><Ionicons name="scan-outline" size={20} color="#9ED4C7" /></View>
             <View style={styles.settingCopy}>
@@ -136,17 +194,54 @@ function SettingsDrawer({
             <Ionicons name="checkmark-circle" size={22} color="#9ED4C7" />
           </View>
 
-          <View style={styles.configCard}>
+          <View style={styles.tuningSection}>
+            <View style={styles.sectionHeadingRow}>
+              <View>
+                <Text style={styles.sectionEyebrow}>ADVANCED TUNING</Text>
+                <Text style={styles.sectionTitle}>S26 clarity sliders</Text>
+              </View>
+              <Text style={styles.profileName}>{tuning.name}</Text>
+            </View>
+            <TuneSlider label="Micro-contrast" value={tuning.clarity.microContrast} onChange={(value) => onTuningChange({ ...tuning, clarity: { ...tuning.clarity, microContrast: value } })} />
+            <TuneSlider label="Sharpening" value={tuning.clarity.sharpening} onChange={(value) => onTuningChange({ ...tuning, clarity: { ...tuning.clarity, sharpening: value } })} />
+            <TuneSlider label="Texture recovery" value={tuning.clarity.texture} onChange={(value) => onTuningChange({ ...tuning, clarity: { ...tuning.clarity, texture: value } })} />
+            <TuneSlider label="Highlight recovery" value={tuning.clarity.highlightRecovery} onChange={(value) => onTuningChange({ ...tuning, clarity: { ...tuning.clarity, highlightRecovery: value } })} />
+            <TuneSlider label="Shadow lift" value={tuning.clarity.shadowLift} onChange={(value) => onTuningChange({ ...tuning, clarity: { ...tuning.clarity, shadowLift: value } })} />
+          </View>
+
+          <View style={styles.tuningSection}>
+            <View style={styles.sectionHeadingRow}>
+              <View>
+                <Text style={styles.sectionEyebrow}>CUSTOM NIGHT PROCESSING</Text>
+                <Text style={styles.sectionTitle}>Night filter</Text>
+              </View>
+              <Ionicons name="moon-outline" size={20} color={AMBER} />
+            </View>
+            <View style={styles.presetRow}>
+              {(["balanced", "moonlight", "neon"] as NightPreset[]).map((preset) => (
+                <Pressable key={preset} onPress={() => onNightPresetChange(preset)} style={[styles.presetButton, nightPreset === preset && styles.presetButtonActive]}>
+                  <Text style={[styles.presetText, nightPreset === preset && styles.presetTextActive]}>{preset.toUpperCase()}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <TuneSlider label="Night exposure" value={tuning.night.exposureCompensation} min={-1} max={1} onChange={(value) => onTuningChange({ ...tuning, night: { ...tuning.night, exposureCompensation: value } })} />
+            <TuneSlider label="Luma denoise" value={tuning.night.denoiseLuma} onChange={(value) => onTuningChange({ ...tuning, night: { ...tuning.night, denoiseLuma: value } })} />
+            <TuneSlider label="Chroma denoise" value={tuning.night.denoiseChroma} onChange={(value) => onTuningChange({ ...tuning, night: { ...tuning.night, denoiseChroma: value } })} />
+            <TuneSlider label="Highlight protection" value={tuning.night.highlightProtection} onChange={(value) => onTuningChange({ ...tuning, night: { ...tuning.night, highlightProtection: value } })} />
+          </View>
+
+          <Pressable style={styles.configCard} onPress={onLoadXml} accessibilityRole="button" accessibilityLabel="Load bundled S26 XML profile">
             <View style={styles.configCardIcon}><Ionicons name="cloud-download-outline" size={20} color={AMBER} /></View>
             <View style={styles.settingCopy}>
               <Text style={styles.settingTitle}>Config library</Text>
-              <Text style={styles.settingSub}>Ready for XML/JSON tuning files</Text>
-              <Text style={styles.configStatus}>NO FILES IMPORTED</Text>
+              <Text style={styles.settingSub}>Load bundled XML or add external profiles</Text>
+              <Text style={styles.configStatus}>LOAD S26 XML PROFILE</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={MUTED} />
-          </View>
+          </Pressable>
 
-          <Text style={styles.drawerFooter}>Import your MediaFire configs later to tune supported controls.</Text>
+          <Text style={styles.drawerFooter}>XML controls are normalized and clamped safely. Native ISP-specific tags need a device processor adapter.</Text>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -163,11 +258,14 @@ export default function HomeScreen() {
   const [hdr, setHdr] = useState(true);
   const [raw, setRaw] = useState(false);
   const [clarity, setClarity] = useState(true);
+  const [tuning, setTuning] = useState<MogoiTuning>(DEFAULT_TUNING);
+  const [nightPreset, setNightPreset] = useState<NightPreset>("balanced");
   const [zoom, setZoom] = useState(0.05);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [lastCapture, setLastCapture] = useState<string | null>(null);
   const [toast, setToast] = useState("Clarity profile ready");
   const [busy, setBusy] = useState(false);
+  const nightRecipe = buildNightProcessingRecipe(tuning, nightPreset);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -226,6 +324,11 @@ export default function HomeScreen() {
     if (!response.granted) showToast("Camera permission is still off");
   };
 
+  const loadBundledXml = () => {
+    setTuning(parseMogoiXml(MOGOI_S26_XML));
+    showToast("Mogoi S26 XML profile loaded");
+  };
+
   const hasNativeCamera = Platform.OS !== "web" && permission?.granted;
 
   return (
@@ -253,7 +356,7 @@ export default function HomeScreen() {
           {hasNativeCamera ? (
             <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" mode="picture" zoom={zoom} flash={flash} />
           ) : (
-            <FakeViewfinder />
+            <FakeViewfinder overlayColor={nightRecipe.overlayColor} overlayOpacity={nightRecipe.overlayOpacity} />
           )}
           <View style={styles.previewTopPills}>
             <View style={styles.previewPill}><Ionicons name="sunny-outline" size={13} color={AMBER} /><Text style={styles.previewPillText}>S26 LOOK</Text></View>
@@ -327,7 +430,17 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <SettingsDrawer visible={settingsOpen} onClose={() => setSettingsOpen(false)} clarity={clarity} onClarityChange={setClarity} />
+      <SettingsDrawer
+        visible={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        clarity={clarity}
+        onClarityChange={setClarity}
+        tuning={tuning}
+        onTuningChange={setTuning}
+        nightPreset={nightPreset}
+        onNightPresetChange={(preset) => { setNightPreset(preset); showToast(`${preset} night filter active`); }}
+        onLoadXml={loadBundledXml}
+      />
     </View>
   );
 }
@@ -353,6 +466,7 @@ const styles = StyleSheet.create({
   sceneBuildingThree: { position: "absolute", bottom: "16%", right: "-10%", width: "38%", height: "37%", backgroundColor: "#2B3838", transform: [{ skewX: "-8deg" }] },
   sceneStreet: { position: "absolute", bottom: 0, left: 0, right: 0, height: "17%", backgroundColor: "#0B1114" },
   sceneReflection: { position: "absolute", bottom: "13%", left: "26%", width: "55%", height: 10, backgroundColor: "rgba(244,182,106,0.30)", transform: [{ rotate: "-5deg" }] },
+  processingOverlay: { ...StyleSheet.absoluteFill, zIndex: 1 },
   gridVertical: { position: "absolute", top: 0, bottom: 0, left: "50%", width: 1, backgroundColor: "rgba(255,255,255,0.16)" },
   gridHorizontal: { position: "absolute", left: 0, right: 0, top: "50%", height: 1, backgroundColor: "rgba(255,255,255,0.16)" },
   focusReticle: { position: "absolute", width: 64, height: 64, left: "50%", top: "47%", marginLeft: -32, marginTop: -32 },
@@ -404,7 +518,8 @@ const styles = StyleSheet.create({
   modeText: { color: "#667175", fontSize: 10, fontWeight: "700", letterSpacing: 1.2 },
   modeTextActive: { color: AMBER },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.64)", justifyContent: "flex-end" },
-  drawer: { backgroundColor: PANEL, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 28, borderTopWidth: 1, borderColor: "rgba(244,182,106,0.28)" },
+  drawer: { maxHeight: "90%", backgroundColor: PANEL, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 28, borderTopWidth: 1, borderColor: "rgba(244,182,106,0.28)" },
+  drawerScroll: { paddingBottom: 8 },
   drawerHandle: { width: 34, height: 4, borderRadius: 2, backgroundColor: "#495256", alignSelf: "center", marginBottom: 20 },
   drawerHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
   drawerEyebrow: { color: AMBER, fontSize: 8, letterSpacing: 1.8, fontWeight: "800" },
@@ -419,6 +534,23 @@ const styles = StyleSheet.create({
   switchOn: { backgroundColor: AMBER },
   switchKnob: { width: 19, height: 19, borderRadius: 10, backgroundColor: "#899296" },
   switchKnobOn: { backgroundColor: INK, alignSelf: "flex-end" },
+  tuningSection: { borderTopWidth: 1, borderTopColor: LINE, paddingTop: 16, marginTop: 12 },
+  sectionHeadingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 },
+  sectionEyebrow: { color: AMBER, fontSize: 8, letterSpacing: 1.4, fontWeight: "800" },
+  sectionTitle: { color: "#E9EEED", fontSize: 15, fontWeight: "700", marginTop: 5 },
+  profileName: { color: MUTED, fontSize: 9, maxWidth: 110, textAlign: "right" },
+  sliderRow: { marginBottom: 11 },
+  sliderHeader: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
+  sliderLabel: { color: "#B6C0C1", fontSize: 10 },
+  sliderValue: { color: AMBER, fontSize: 10, fontVariant: ["tabular-nums"] },
+  sliderTrack: { height: 18, justifyContent: "center", backgroundColor: "#273033", borderRadius: 9, overflow: "visible" },
+  sliderFill: { height: 18, borderRadius: 9, backgroundColor: "rgba(244,182,106,0.62)" },
+  sliderThumb: { position: "absolute", top: 2, width: 14, height: 14, marginLeft: -7, borderRadius: 7, backgroundColor: AMBER, borderWidth: 2, borderColor: "#FFF0D7" },
+  presetRow: { flexDirection: "row", gap: 7, marginBottom: 14 },
+  presetButton: { flex: 1, borderRadius: 10, borderWidth: 1, borderColor: LINE, paddingVertical: 9, alignItems: "center" },
+  presetButtonActive: { backgroundColor: AMBER, borderColor: AMBER },
+  presetText: { color: MUTED, fontSize: 8, fontWeight: "800", letterSpacing: 0.7 },
+  presetTextActive: { color: INK },
   configCard: { flexDirection: "row", alignItems: "center", backgroundColor: "rgba(244,182,106,0.08)", borderWidth: 1, borderColor: "rgba(244,182,106,0.2)", borderRadius: 16, padding: 13, marginTop: 18 },
   configCardIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(244,182,106,0.12)", alignItems: "center", justifyContent: "center", marginRight: 12 },
   configStatus: { color: AMBER, fontSize: 8, letterSpacing: 1.2, fontWeight: "800", marginTop: 7 },

@@ -20,6 +20,10 @@ Build a camera app named **Mogoi Camera**, inspired by LMC, with an S26-style lo
 - Native camera permission and photo capture through Expo Camera when running on a device.
 - Save captured photos to the device gallery when media-library permission is granted.
 
+## Tuning requirements
+
+The app must expose adjustable clarity controls for micro-contrast, sharpening, texture recovery, highlight recovery, and shadow lift. It must also expose night exposure, luma denoise, chroma denoise, frame count, highlight protection, and the Balanced, Moonlight, and Neon presets. The parser must clamp unsafe values and preserve defaults for missing XML tags. The bundled profile is a documented reference profile, not a claim that Samsung's proprietary S26 ISP settings have been extracted.
+
 ## Constraints and truthfulness
 
 - The current preview cannot emulate an S26 sensor, ISP, or LMC/GCam processing pipeline.
