@@ -29,7 +29,7 @@ const schemeFromBundleId = `manus${timestamp}`;
 const env = {
   // App branding - update these values directly (do not use env vars)
   appName: "Mogoi Camera",
-  appSlug: "motiuscam",
+  appSlug: "mogoi-camera",
   // Project logo metadata and native launcher icon share the same committed asset.
   logoUrl: "./assets/images/icon.png",
   scheme: schemeFromBundleId,
