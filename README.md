@@ -1,7 +1,5 @@
 # Mogoi Camera
 
-[![Download latest APK](https://img.shields.io/badge/Download-latest%20APK-F4B66A?style=for-the-badge&logo=android&logoColor=090B0D)](https://github.com/motius/Mogoi/releases/latest) [![Install with Expo Go](https://img.shields.io/badge/Install%20with-Expo%20Go-4630EB?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev/go) [![Build Android](https://img.shields.io/badge/Build-Android%20APK-9ED4C7?style=for-the-badge&logo=githubactions&logoColor=090B0D)](https://github.com/motius/Mogoi/actions/workflows/android-preview.yml)
-
 Mogoi Camera is an Android-first, LMC-inspired camera app with an S26-style dark interface, clarity-oriented controls, native Expo camera capture, and a portable XML tuning format for app-level photography recipes.
 
 > **Important:** Mogoi's clarity and night rules are software-level recipes. They do not access Samsung's proprietary S26 sensor calibration, ISP firmware, hidden camera APIs, or LMC/GCam binary processing. The app exposes safe, documented controls that can be connected to a native image-processing module later.
@@ -23,7 +21,11 @@ Mogoi Camera is an Android-first, LMC-inspired camera app with an S26-style dark
 
 ### Android APK
 
-Use the **Download latest APK** button above or open the [Releases page](https://github.com/motius/Mogoi/releases/latest). A release APK must be published by the repository maintainer before this link contains an installable artifact. Android may require enabling installation from the browser or file manager used to download the APK.
+There is no published GitHub release for this project yet. Opening the old `/releases/latest` URL therefore shows GitHub's **“There aren't any releases”** message; it is not an APK download link until a release artifact has been published.
+
+To create and download an installable APK, open this project in the Manus Dashboard and choose **Build → Android APK (Personal Use)**. When the build finishes, download the APK from the completed build. Android may require enabling installation from the browser or file manager used to download the APK.
+
+The project is already configured with a preview APK profile in `eas.json`. Do not use the old GitHub Releases URL unless a maintainer has published an actual APK release there.
 
 ### Expo Go development install
 
@@ -31,12 +33,7 @@ Install [Expo Go](https://expo.dev/go) on an Android or iOS device, start the pr
 
 ### Build an installable APK
 
-```bash
-pnpm install
-pnpm exec eas build --platform android --profile preview
-```
-
-The repository includes an Android preview workflow at `.github/workflows/android-preview.yml`. Configure an `EXPO_TOKEN` repository secret and the workflow can produce an APK through EAS when run manually or from a tag. Signed production releases require the maintainer's Android signing credentials and EAS project configuration.
+Start native builds from the project's **Build** action in the Manus Dashboard rather than from the browser preview. Choose the Android **Personal Use** APK option for a directly installable file. Signed production releases require the maintainer's Android signing credentials and EAS project configuration.
 
 ## Local development
 
