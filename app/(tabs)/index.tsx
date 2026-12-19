@@ -31,6 +31,33 @@ const PANEL = "#111519";
 const MUTED = "#818A91";
 const LINE = "rgba(255,255,255,0.12)";
 
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const WEB_ICON_GLYPHS: Partial<Record<IconName, string>> = {
+  "aperture-outline": "◉",
+  "camera-outline": "▣",
+  "camera-reverse-outline": "↻",
+  "checkmark-circle": "✓",
+  close: "×",
+  "cloud-download-outline": "↓",
+  "flash-outline": "ϟ",
+  "images-outline": "▧",
+  "moon-outline": "◐",
+  "radio-button-on-outline": "◉",
+  "scan-outline": "⌗",
+  "settings-outline": "⚙",
+  "sparkles-outline": "✦",
+  "sunny-outline": "☼",
+  "chevron-forward": "›",
+};
+
+function AppIcon({ name, size = 24, color }: { name: IconName; size?: number; color: string }) {
+  if (Platform.OS === "web") {
+    return <Text accessibilityElementsHidden style={{ color, fontSize: size, lineHeight: size, textAlign: "center" }}>{WEB_ICON_GLYPHS[name] ?? "•"}</Text>;
+  }
+  return <Ionicons name={name} size={size} color={color} />;
+}
+
 type FlashMode = "off" | "auto" | "on";
 type CameraMode = "photo" | "video";
 
@@ -59,7 +86,7 @@ function ControlButton({
       onPress={onPress}
       style={({ pressed }) => [styles.controlButton, active && styles.controlButtonActive, pressed && styles.pressed]}
     >
-      <Ionicons name={icon} size={18} color={active ? INK : "#E7EBED"} />
+      <AppIcon name={icon} size={18} color={active ? INK : "#E7EBED"} />
       <Text style={[styles.controlLabel, active && styles.controlLabelActive]}>{label}</Text>
     </Pressable>
   );
@@ -164,12 +191,12 @@ function SettingsDrawer({
               <Text style={styles.drawerTitle}>Capture settings</Text>
             </View>
             <Pressable onPress={onClose} accessibilityLabel="Close settings" style={styles.closeButton}>
-              <Ionicons name="close" size={21} color="#E7EBED" />
+              <AppIcon name="close" size={21} color="#E7EBED" />
             </Pressable>
           </View>
 
           <View style={styles.settingRow}>
-            <View style={styles.settingIcon}><Ionicons name="sparkles-outline" size={20} color={AMBER} /></View>
+            <View style={styles.settingIcon}><AppIcon name="sparkles-outline" size={20} color={AMBER} /></View>
             <View style={styles.settingCopy}>
               <Text style={styles.settingTitle}>S26 clarity profile</Text>
               <Text style={styles.settingSub}>Preserves micro-contrast and highlight detail</Text>
@@ -186,12 +213,12 @@ function SettingsDrawer({
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.drawerScroll}>
           <View style={styles.settingRow}>
-            <View style={styles.settingIcon}><Ionicons name="scan-outline" size={20} color="#9ED4C7" /></View>
+            <View style={styles.settingIcon}><AppIcon name="scan-outline" size={20} color="#9ED4C7" /></View>
             <View style={styles.settingCopy}>
               <Text style={styles.settingTitle}>Focus peaking</Text>
               <Text style={styles.settingSub}>Edge assist for low-light framing</Text>
             </View>
-            <Ionicons name="checkmark-circle" size={22} color="#9ED4C7" />
+            <AppIcon name="checkmark-circle" size={22} color="#9ED4C7" />
           </View>
 
           <View style={styles.tuningSection}>
@@ -215,7 +242,7 @@ function SettingsDrawer({
                 <Text style={styles.sectionEyebrow}>CUSTOM NIGHT PROCESSING</Text>
                 <Text style={styles.sectionTitle}>Night filter</Text>
               </View>
-              <Ionicons name="moon-outline" size={20} color={AMBER} />
+              <AppIcon name="moon-outline" size={20} color={AMBER} />
             </View>
             <View style={styles.presetRow}>
               {(["balanced", "moonlight", "neon"] as NightPreset[]).map((preset) => (
@@ -231,13 +258,13 @@ function SettingsDrawer({
           </View>
 
           <Pressable style={styles.configCard} onPress={onLoadXml} accessibilityRole="button" accessibilityLabel="Load bundled S26 XML profile">
-            <View style={styles.configCardIcon}><Ionicons name="cloud-download-outline" size={20} color={AMBER} /></View>
+            <View style={styles.configCardIcon}><AppIcon name="cloud-download-outline" size={20} color={AMBER} /></View>
             <View style={styles.settingCopy}>
               <Text style={styles.settingTitle}>Config library</Text>
               <Text style={styles.settingSub}>Load bundled XML or add external profiles</Text>
               <Text style={styles.configStatus}>LOAD S26 XML PROFILE</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={MUTED} />
+            <AppIcon name="chevron-forward" size={18} color={MUTED} />
           </Pressable>
 
           <Text style={styles.drawerFooter}>XML controls are normalized and clamped safely. Native ISP-specific tags need a device processor adapter.</Text>
@@ -310,7 +337,7 @@ export default function HomeScreen() {
           return;
         }
       }
-      await MediaLibrary.saveToLibraryAsync(photo.uri);
+      await MediaLibrary.Asset.create(photo.uri);
       showToast("Photo saved to gallery");
     } catch {
       showToast("Capture failed · check camera access");
@@ -337,7 +364,7 @@ export default function HomeScreen() {
       <View style={[styles.content, { paddingTop: Math.max(insets.top, 14) }]}>
         <View style={styles.topBar}>
           <View style={styles.brandLockup}>
-            <View style={styles.brandMark}><Ionicons name="aperture-outline" size={20} color={INK} /></View>
+            <View style={styles.brandMark}><AppIcon name="aperture-outline" size={20} color={INK} /></View>
             <View>
               <Text style={styles.brandName}>MOGOI</Text>
               <Text style={styles.brandType}>CAMERA / 01</Text>
@@ -347,7 +374,7 @@ export default function HomeScreen() {
             <View style={styles.liveDot} />
             <Text style={styles.liveText}>LIVE</Text>
             <Pressable onPress={() => setSettingsOpen(true)} accessibilityLabel="Open camera settings" style={styles.settingsButton}>
-              <Ionicons name="settings-outline" size={19} color="#DCE1E2" />
+              <AppIcon name="settings-outline" size={19} color="#DCE1E2" />
             </Pressable>
           </View>
         </View>
@@ -359,12 +386,12 @@ export default function HomeScreen() {
             <FakeViewfinder overlayColor={nightRecipe.overlayColor} overlayOpacity={nightRecipe.overlayOpacity} />
           )}
           <View style={styles.previewTopPills}>
-            <View style={styles.previewPill}><Ionicons name="sunny-outline" size={13} color={AMBER} /><Text style={styles.previewPillText}>S26 LOOK</Text></View>
+            <View style={styles.previewPill}><AppIcon name="sunny-outline" size={13} color={AMBER} /><Text style={styles.previewPillText}>S26 LOOK</Text></View>
             <View style={styles.previewPill}><Text style={styles.previewPillText}>12 MP</Text></View>
           </View>
           {Platform.OS !== "web" && !permission?.granted ? (
             <View style={styles.permissionCard}>
-              <Ionicons name="camera-outline" size={25} color={AMBER} />
+              <AppIcon name="camera-outline" size={25} color={AMBER} />
               <Text style={styles.permissionTitle}>Camera access is off</Text>
               <Text style={styles.permissionBody}>Enable the camera to frame and capture with Mogoi.</Text>
               <Pressable onPress={requestNativeCamera} style={styles.permissionButton}>
@@ -405,7 +432,7 @@ export default function HomeScreen() {
 
         <View style={styles.captureDock}>
           <Pressable onPress={() => lastCapture && showToast("Gallery preview ready")} accessibilityLabel="Open gallery" style={styles.galleryButton}>
-            {lastCapture && lastCapture !== "mock-capture" ? <Image source={{ uri: lastCapture }} style={styles.galleryImage} /> : <Ionicons name="images-outline" size={23} color="#DCE1E2" />}
+            {lastCapture && lastCapture !== "mock-capture" ? <Image source={{ uri: lastCapture }} style={styles.galleryImage} /> : <AppIcon name="images-outline" size={23} color="#DCE1E2" />}
             <View style={styles.galleryBadge}><Text style={styles.galleryBadgeText}>{lastCapture ? "1" : "0"}</Text></View>
           </Pressable>
           <Pressable
@@ -419,7 +446,7 @@ export default function HomeScreen() {
             </View>
           </Pressable>
           <Pressable onPress={() => showToast("Front camera queued")} accessibilityLabel="Switch camera" style={styles.galleryButton}>
-            <Ionicons name="camera-reverse-outline" size={25} color="#DCE1E2" />
+            <AppIcon name="camera-reverse-outline" size={25} color="#DCE1E2" />
           </Pressable>
         </View>
 

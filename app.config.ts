@@ -105,7 +105,10 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-asset",
+    "expo-image",
     "expo-router",
+    "expo-secure-store",
+    "expo-status-bar",
     [
       "expo-camera",
       {

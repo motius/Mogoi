@@ -4,6 +4,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { SymbolWeight, SymbolViewProps } from "expo-symbols";
 import { ComponentProps } from "react";
 import { type ColorValue, type StyleProp, type TextStyle } from "react-native";
+import { Platform } from "react-native";
 
 type IconMapping = Partial<Record<Extract<SymbolViewProps["name"], string>, ComponentProps<typeof MaterialIcons>["name"]>>;
 type IconSymbolName = keyof typeof MAPPING;
@@ -38,6 +39,11 @@ export function IconSymbol({
   style?: StyleProp<TextStyle>;
   weight?: SymbolWeight;
 }) {
+  // The tab bar is hidden on Web, so avoid mounting MaterialIcons there. Expo's
+  // web font loader can time out while fetching the unused Material font and
+  // surface a runtime error even though the camera screen itself is usable.
+  if (Platform.OS === "web") return null;
+
   // React Native's ColorValue (what tabBarIcon passes) is wider than the vector-icons typing;
   // the value is forwarded unchanged to the underlying Text style.
   return <MaterialIcons color={color as MaterialIconColor} size={size} name={MAPPING[name]} style={style} />;
