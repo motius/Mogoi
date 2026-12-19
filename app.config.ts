@@ -28,11 +28,10 @@ const schemeFromBundleId = `manus${timestamp}`;
 
 const env = {
   // App branding - update these values directly (do not use env vars)
-  appName: "Motius Camera",
+  appName: "Mogoi Camera",
   appSlug: "motiuscam",
-  // S3 URL of the app logo - set this to the URL returned by generate_image when creating custom logo
-  // Leave empty to use the default icon from assets/images/icon.png
-  logoUrl: "",
+  // Project logo metadata and native launcher icon share the same committed asset.
+  logoUrl: "./assets/images/icon.png",
   scheme: schemeFromBundleId,
   iosBundleId: bundleId,
   androidPackage: bundleId,
@@ -107,6 +106,22 @@ const config: ExpoConfig = {
   plugins: [
     "expo-asset",
     "expo-router",
+    [
+      "expo-camera",
+      {
+        cameraPermission: "Allow $(PRODUCT_NAME) to frame and capture with your camera.",
+        microphonePermission: "Allow $(PRODUCT_NAME) to record video with sound.",
+        recordAudioAndroid: true,
+      },
+    ],
+    [
+      "expo-media-library",
+      {
+        photosPermission: "Allow $(PRODUCT_NAME) to save your photos to the gallery.",
+        savePhotosPermission: "Allow $(PRODUCT_NAME) to save captured photos.",
+        isAccessMediaLocationEnabled: false,
+      },
+    ],
     [
       "expo-audio",
       {
