@@ -1,19 +1,34 @@
-name: Android preview APK
+name: Android APK Release
 
 on:
-  workflow_dispatch:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing release tag to build, for example v0.1.0"
+        required: true
+        default: "v0.1.0"
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+  CHECKOUT_REF: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
 
 jobs:
-  build-android-preview:
+  build-and-publish:
+    name: Build and publish Android APK
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
-      - name: Checkout
+      - name: Checkout release source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -29,9 +44,74 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build Android APK with EAS
+      - name: Setup Expo and EAS CLI
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
-      - run: eas build --platform android --profile preview --non-interactive
+
+      - name: Verify EAS project setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          config_json="$(npx expo config --json)"
+          project_id="$(printf '%s' "$config_json" | node -e 'let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{const c=JSON.parse(s); process.stdout.write(c.extra?.eas?.projectId ?? "")})')"
+          if [[ -z "$project_id" ]]; then
+            echo "No Expo EAS projectId is configured. Complete the one-time EAS project setup described in README.md, commit the generated projectId, and rerun this workflow."
+            exit 1
+          fi
+          echo "Using Expo EAS project $project_id"
+
+      - name: Build Android APK on EAS
+        id: eas-build
+        shell: bash
+        run: |
+          set -euo pipefail
+          eas build --platform android --profile preview --non-interactive --wait --json > "$RUNNER_TEMP/eas-build.json"
+          build_id="$(jq -r 'if type == "array" then .[0].id // empty else .id // empty end' "$RUNNER_TEMP/eas-build.json")"
+          if [[ -z "$build_id" ]]; then
+            echo "EAS did not return a build ID."
+            cat "$RUNNER_TEMP/eas-build.json"
+            exit 1
+          fi
+          echo "build_id=$build_id" >> "$GITHUB_OUTPUT"
+
+      - name: Download EAS APK artifact
+        id: artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          eas build:view "${{ steps.eas-build.outputs.build_id }}" --json > "$RUNNER_TEMP/eas-build-view.json"
+          artifact_url="$(jq -r '.artifacts.buildUrl // .artifacts.applicationArchiveUrl // empty' "$RUNNER_TEMP/eas-build-view.json")"
+          if [[ -z "$artifact_url" ]]; then
+            echo "EAS completed without an Android artifact URL."
+            cat "$RUNNER_TEMP/eas-build-view.json"
+            exit 1
+          fi
+          apk_path="$RUNNER_TEMP/mogoi-camera-${RELEASE_TAG}-android.apk"
+          curl --fail --location --retry 3 --output "$apk_path" "$artifact_url"
+          echo "apk_path=$apk_path" >> "$GITHUB_OUTPUT"
+
+      - name: Generate APK checksum
+        shell: bash
+        run: sha256sum "${{ steps.artifact.outputs.apk_path }}" > "$RUNNER_TEMP/SHA256SUMS-android.txt"
+
+      - name: Ensure GitHub Release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "Mogoi Camera $RELEASE_TAG" --generate-notes
+          fi
+
+      - name: Upload APK and checksum to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            "${{ steps.artifact.outputs.apk_path }}" \
+            "$RUNNER_TEMP/SHA256SUMS-android.txt" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber

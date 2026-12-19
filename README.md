@@ -21,11 +21,17 @@ Mogoi Camera is an Android-first, LMC-inspired camera app with an S26-style dark
 
 ### Android APK
 
-There is no published GitHub release for this project yet. Opening the old `/releases/latest` URL therefore shows GitHub's **“There aren't any releases”** message; it is not an APK download link until a release artifact has been published.
+The first public source release is available at [Mogoi Camera v0.1.0](https://github.com/motius/Mogoi/releases/tag/v0.1.0). The release page becomes an install page after the Android workflow uploads the APK asset. Android may require enabling installation from the browser or file manager used to download the APK.
 
-To create and download an installable APK, open this project in the Manus Dashboard and choose **Build → Android APK (Personal Use)**. When the build finishes, download the APK from the completed build. Android may require enabling installation from the browser or file manager used to download the APK.
+The project is configured with a preview APK profile in `eas.json` and the repository workflow builds, downloads, checksums, and uploads the APK to the selected GitHub Release.
 
-The project is already configured with a preview APK profile in `eas.json`. Do not use the old GitHub Releases URL unless a maintainer has published an actual APK release there.
+### Configure GitHub Actions APK releases
+
+The workflow is `.github/workflows/android-preview.yml`. Before the first run, complete the one-time Expo setup locally or in the Manus Dashboard so the evaluated Expo config contains `extra.eas.projectId` and EAS has Android build credentials. Expo's CI documentation requires a successful initial EAS setup before non-interactive CI builds can run.
+
+Create an Expo personal access token, then add it in GitHub under **Settings → Secrets and variables → Actions → New repository secret** with the exact name `EXPO_TOKEN`. Never commit the token or place it in `app.config.ts`.
+
+To attach an APK to the existing v0.1.0 release, open **Actions → Android APK Release → Run workflow**, enter `v0.1.0` for `release_tag`, and run it. Tag pushes matching `v*` trigger the same build automatically for future releases. The workflow requires `contents: write` so it can upload the APK and `SHA256SUMS-android.txt` to the release.
 
 ### Expo Go development install
 
