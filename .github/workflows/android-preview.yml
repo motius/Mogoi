@@ -61,6 +61,8 @@ jobs:
 
       - name: Build Android APK on EAS
         id: eas-build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -75,6 +77,8 @@ jobs:
 
       - name: Download EAS APK artifact
         id: artifact
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
